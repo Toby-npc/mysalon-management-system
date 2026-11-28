@@ -143,9 +143,9 @@
   // ---------- EDIT THESE ANSWERS TO MATCH YOUR SALON ----------
   // Page links used by the buttons. Change these to your real file names.
   const PAGES = {
-    services:  "services.php",
-    booking:   "booking.php",
-    myBooking: "my_booking.php",
+    services:  "MySalon(SERVICES).php",
+    booking:   "MySalon(BOOKING).php",
+    myBooking: "MySalon(MYBOOKING).php",
     login:     "login.php",
     register:  "register.php"
   };
