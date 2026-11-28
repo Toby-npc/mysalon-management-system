@@ -475,13 +475,23 @@ document.addEventListener(
 
     }
 );
+
 function fitArt() {
+    const hero = document.querySelector(".hero");
+    const heroStyle = getComputedStyle(hero);
+
+   
+    const heroInner = hero.clientWidth
+        - parseFloat(heroStyle.paddingLeft)
+        - parseFloat(heroStyle.paddingRight);
+
     document.querySelectorAll(".hero-box pre.icon").forEach(function (pre) {
         const box = pre.parentElement;
-        const cs = getComputedStyle(box);
-        const avail = box.clientWidth
-            - parseFloat(cs.paddingLeft)
-            - parseFloat(cs.paddingRight);
+        const boxStyle = getComputedStyle(box);
+
+        const avail = Math.min(box.clientWidth, heroInner)
+            - parseFloat(boxStyle.paddingLeft)
+            - parseFloat(boxStyle.paddingRight);
 
         pre.style.setProperty("font-size", "11px", "important");
 
@@ -490,7 +500,7 @@ function fitArt() {
         if (needed > avail) {
             pre.style.setProperty(
                 "font-size",
-                (11 * avail / needed * 0.98) + "px",
+                (11 * avail / needed * 0.97) + "px",
                 "important"
             );
         }
@@ -503,7 +513,6 @@ window.addEventListener("resize", fitArt);
 if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(fitArt);
 }
-
 </script>
 
 
