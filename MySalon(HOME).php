@@ -475,6 +475,34 @@ document.addEventListener(
 
     }
 );
+function fitArt() {
+    document.querySelectorAll(".hero-box pre.icon").forEach(function (pre) {
+        const box = pre.parentElement;
+        const cs = getComputedStyle(box);
+        const avail = box.clientWidth
+            - parseFloat(cs.paddingLeft)
+            - parseFloat(cs.paddingRight);
+
+        pre.style.setProperty("font-size", "11px", "important");
+
+        const needed = pre.scrollWidth;
+
+        if (needed > avail) {
+            pre.style.setProperty(
+                "font-size",
+                (11 * avail / needed * 0.98) + "px",
+                "important"
+            );
+        }
+    });
+}
+
+window.addEventListener("load", fitArt);
+window.addEventListener("resize", fitArt);
+
+if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitArt);
+}
 
 </script>
 
