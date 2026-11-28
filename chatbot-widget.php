@@ -46,10 +46,10 @@
 </style>
 
 <div class="msc" id="msc">
-  <button class="msc-toggle" id="mscToggle" aria-label="Open chat">Chat with Mia</button>
+  <button class="msc-toggle" id="mscToggle" aria-label="Open chat">Chat with Kasane Teto</button>
   <div class="msc-panel" role="dialog" aria-label="MySalon assistant">
     <div class="msc-head">
-      <div>Mia <small>MySalon AI assistant</small></div>
+      <div>Kasane Teto <small>MySalon virtual assistant</small></div>
       <button class="msc-close" id="mscClose" aria-label="Close chat">&times;</button>
     </div>
     <div class="msc-log" id="mscLog" aria-live="polite"></div>
@@ -81,7 +81,7 @@
   function openChat() {
     box.classList.add("open");
     if (!log.children.length) {
-      add("bot", "Hi, I'm Mia, MySalon's AI assistant. Ask me about our services, prices, opening hours, or how to book.");
+      add("bot", "Hi, I'm Kasane Teto, MySalon's virtual assistant. Ask me about our services, prices, opening hours, or how to book.");
     }
     input.focus();
   }
@@ -116,4 +116,3 @@
   });
 })();
 </script>
-
