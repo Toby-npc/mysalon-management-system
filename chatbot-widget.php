@@ -1,4 +1,4 @@
-<!-- MySalon chat widget. Include with:  <?php include "chatbot-widget.php"; ?>  -->
+<!-- MySalon chat widget (included from each page) -->
 <style>
   .msc {
     --msc-ink: #1f2a28;          /* text + header */
