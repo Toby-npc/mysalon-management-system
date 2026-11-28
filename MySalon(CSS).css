@@ -1261,3 +1261,34 @@ footer {
         transition-duration: 0.001ms !important;
     }
 }
+
+/*==============Mobile fixes resolution===============*/
+@media (max-width: 860px) {
+    .hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-text {
+        padding: 24px;
+    }
+
+    .hero-box {
+        padding: 30px 12px;
+        overflow: hidden;
+    }
+
+    .hero-box pre.icon {
+        font-size: 2vw !important;
+    }
+}
+
+input,
+select {
+    font-size: 16px;
+}
+
+body {
+    min-height: 100dvh;
+}
