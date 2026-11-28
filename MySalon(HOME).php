@@ -514,7 +514,7 @@ if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(fitArt);
 }
 </script>
-
+<?php include "chatbot-widget.php"; ?>
 
 </body>
 </html>
