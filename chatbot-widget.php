@@ -80,6 +80,15 @@
     border-radius: 14px 14px 4px 14px; align-self: flex-end;
   }
 
+  /* Link buttons under a bot answer */
+  #msc .msc-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #msc .msc-link {
+    display: inline-block; padding: 6px 12px; border-radius: 999px;
+    background: var(--teto-red); color: #fff; text-decoration: none;
+    font: 600 13px "IBM Plex Sans", sans-serif;
+  }
+  #msc .msc-link:hover { background: var(--teto-red-dark); }
+
   /* Input row */
   #msc .msc-form {
     display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--teto-line);
@@ -129,21 +138,37 @@
   // ---------- CHANGE THE PICTURE FILE NAME HERE ----------
   // Path is relative to the page that includes this widget.
   // Example: "kasane_teto.jpg" or "images/kasane_teto.jpg"
-  const TETO_IMAGE = "asset/kasane_teto.jpg";
+  const TETO_IMAGE = "kasane_teto.jpg";
 
   // ---------- EDIT THESE ANSWERS TO MATCH YOUR SALON ----------
+  // Page links used by the buttons. Change these to your real file names.
+  const PAGES = {
+    services:  "services.php",
+    booking:   "booking.php",
+    myBooking: "my_booking.php",
+    login:     "login.php",
+    register:  "register.php"
+  };
+
   const RULES = [
     { words: ["hour", "open", "close", "opening"],
       answer: "We're open Mon-Sat, 10am-8pm, and closed on Sunday." },
 
     { words: ["price", "cost", "how much", "rate", "haircut", "colour", "color", "treatment", "styling", "service"],
-      answer: "Our services: Haircut RM40, Hair colouring from RM120, Treatment RM80, Styling RM60. See the Services page for details." },
+      answer: "Our services: Haircut RM40, Hair colouring from RM120, Treatment RM80, Styling RM60. See the Services page for details.",
+      links: [{ label: "View Services", url: PAGES.services }] },
 
     { words: ["book", "appointment", "reserve", "slot"],
-      answer: "You can book on our Booking page. Please sign in first, then choose your service, date and time." },
+      answer: "You can book on our Booking page. Please sign in first, then choose your service, date and time.",
+      links: [{ label: "Book Now", url: PAGES.booking }, { label: "Sign In", url: PAGES.login }] },
 
     { words: ["cancel", "reschedule", "change my"],
-      answer: "You can view or cancel your appointment on the My Booking page. Please cancel at least 24 hours before." },
+      answer: "You can view or cancel your appointment on the My Booking page. Please cancel at least 24 hours before.",
+      links: [{ label: "My Booking", url: PAGES.myBooking }] },
+
+    { words: ["login", "log in", "sign in", "register", "sign up", "account"],
+      answer: "You can sign in or create an account here.",
+      links: [{ label: "Sign In", url: PAGES.login }, { label: "Register", url: PAGES.register }] },
 
     { words: ["contact", "email", "phone", "call", "address", "location", "where"],
       answer: "You can reach us at lynkarc440@gmail.com." },
@@ -177,7 +202,7 @@
         }
       }
     }
-    return best ? best.answer : FALLBACK;
+    return best || { answer: FALLBACK };
   }
 
   const box = document.getElementById("msc");
@@ -185,10 +210,22 @@
   const form = document.getElementById("mscForm");
   const input = document.getElementById("mscInput");
 
-  function add(role, text) {
+  function add(role, text, links) {
     const d = document.createElement("div");
     d.className = "msc-msg " + (role === "user" ? "msc-user" : "msc-bot");
     d.textContent = text;
+    if (links && links.length) {
+      const row = document.createElement("div");
+      row.className = "msc-links";
+      links.forEach(function (l) {
+        const a = document.createElement("a");
+        a.className = "msc-link";
+        a.href = l.url;
+        a.textContent = l.label;
+        row.appendChild(a);
+      });
+      d.appendChild(row);
+    }
     log.appendChild(d);
     log.scrollTop = log.scrollHeight;
     return d;
@@ -213,8 +250,9 @@
     add("user", text);
     const wait = add("bot", "Typing...");
     setTimeout(() => {
-      wait.textContent = getReply(text);
-      log.scrollTop = log.scrollHeight;
+      const r = getReply(text);
+      wait.remove();
+      add("bot", r.answer, r.links);
     }, 400);
     input.focus();
   });
