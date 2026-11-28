@@ -17,7 +17,7 @@ SALON INFO (edit to match your real data):
 - Booking: customers book on the Booking page of this website (they must sign in first).
 - Managing bookings: customers can view or cancel appointments on the My Booking page.
 - Cancellation: please cancel at least 24 hours before the appointment.
-- Contact: hello@mysalon.com
+- Contact: lynkarc440@gmail.com
 
 RULES:
 - Only answer questions about MySalon (services, prices, hours, booking help).
@@ -45,7 +45,7 @@ $_SESSION["chat_times"] = array_filter(
     fn($t) => $t > $now - 3600
 );
 if (count($_SESSION["chat_times"]) >= 30) {
-    fail("You've sent a lot of messages. Please try again later or email hello@mysalon.com.", 429);
+    fail("You've sent a lot of messages. Please try again later or email lynkarc440.gmail.com.", 429);
 }
 $_SESSION["chat_times"][] = $now;
 
