@@ -1267,6 +1267,11 @@ footer {
     .hero {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .hero-text,
+    .hero-box {
+        min-width: 0;
+    }
 }
 
 @media (max-width: 768px) {
@@ -1276,11 +1281,6 @@ footer {
 
     .hero-box {
         padding: 30px 12px;
-        overflow: hidden;
-    }
-
-    .hero-box pre.icon {
-        font-size: 2vw !important;
     }
 }
 
