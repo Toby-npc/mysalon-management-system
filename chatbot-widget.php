@@ -138,7 +138,7 @@
   // ---------- CHANGE THE PICTURE FILE NAME HERE ----------
   // Path is relative to the page that includes this widget.
   // Example: "kasane_teto.jpg" or "images/kasane_teto.jpg"
-  const TETO_IMAGE = "kasane_teto.jpg";
+  const TETO_IMAGE = "asset/kasane_teto.jpg";
 
   // ---------- EDIT THESE ANSWERS TO MATCH YOUR SALON ----------
   // Page links used by the buttons. Change these to your real file names.
