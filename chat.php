@@ -11,7 +11,7 @@ $rules = [
     [["hour", "open", "close", "opening"],
      "We're open Mon-Sat, 10am-8pm, and closed on Sunday."],
 
-    [["price", "cost", "how much", "rate", "haircut", "colour", "color", "treatment", "styling", "service"],
+    [["price", "cost", "how much", "rate", "haircut", "colour", "color", "treatment", "styling", "service" , "prices", "Services"],
      "Our services: Haircut RM40, Hair colouring from RM120, Treatment RM80, Styling RM60. See the Services page for details."],
 
     [["book", "appointment", "reserve", "slot"],
