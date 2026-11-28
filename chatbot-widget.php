@@ -1,10 +1,11 @@
 <!-- MySalon chat widget (included from each page) -->
 <style>
   #msc {
-    --msc-ink: #1f2a28;
-    --msc-accent: #2f4f4a;
-    --msc-paper: #f6f1e5;
-    --msc-line: rgba(31, 42, 40, 0.18);
+    --teto-red: #d62f4b;        /* main accent (her hair) */
+    --teto-red-dark: #a81f38;   /* hover / stripe */
+    --teto-ink: #2a2326;        /* charcoal header + text */
+    --teto-paper: #fff4f2;      /* soft blush background */
+    --teto-line: rgba(42, 35, 38, 0.16);
     position: fixed; right: 20px; bottom: 20px; z-index: 1000;
     font-family: "IBM Plex Sans", system-ui, sans-serif;
   }
@@ -15,77 +16,96 @@
     box-shadow: none; min-width: 0; width: auto;
   }
 
+  /* Floating button */
   #msc .msc-toggle {
-    background: var(--msc-accent); color: #fff; border: 0; cursor: pointer;
-    padding: 12px 20px; border-radius: 999px; font: 500 15px "IBM Plex Sans", sans-serif;
-    box-shadow: 0 4px 14px rgba(0,0,0,.2);
+    background: var(--teto-red); color: #fff; border: 0; cursor: pointer;
+    padding: 12px 22px; border-radius: 999px; font: 600 15px "IBM Plex Sans", sans-serif;
+    box-shadow: 0 6px 18px rgba(214, 47, 75, .45);
+    transition: background .15s, transform .15s;
   }
+  #msc .msc-toggle:hover { background: var(--teto-red-dark); transform: translateY(-2px); }
+
+  /* Chat panel */
   #msc .msc-panel {
     display: none; flex-direction: column; width: 340px; max-width: calc(100vw - 40px);
-    height: 460px; max-height: calc(100vh - 100px);
-    background: var(--msc-paper); border: 1px solid var(--msc-line);
-    border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    height: 470px; max-height: calc(100vh - 100px);
+    background: var(--teto-paper); border: 1px solid var(--teto-line);
+    border-radius: 16px; overflow: hidden; box-shadow: 0 12px 32px rgba(42, 35, 38, .3);
   }
   #msc.open .msc-panel { display: flex; }
   #msc.open .msc-toggle { display: none; }
 
+  /* Header */
   #msc .msc-head {
-    background: var(--msc-ink); color: #fff; padding: 12px 14px;
-    display: flex; justify-content: space-between; align-items: center;
-    font: 500 18px "Fraunces", Georgia, serif;
+    background: var(--teto-ink); color: #fff; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    border-bottom: 4px solid var(--teto-red);
   }
-  #msc .msc-head small {
-    display: block; font: 400 12px "IBM Plex Sans", sans-serif; opacity: .75;
+  #msc .msc-who { display: flex; align-items: center; gap: 10px; }
+  #msc .msc-avatar {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--teto-red);
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    border: 2px solid #fff; flex-shrink: 0;
+  }
+  #msc .msc-name { font: 600 17px "Fraunces", Georgia, serif; line-height: 1.1; }
+  #msc .msc-name small {
+    display: block; font: 400 12px "IBM Plex Sans", sans-serif; opacity: .8; margin-top: 2px;
   }
   #msc .msc-close {
-    background: none; border: 0; color: #fff; font-size: 22px;
+    background: none; border: 0; color: #fff; font-size: 24px;
     cursor: pointer; line-height: 1; padding: 0 4px;
   }
 
+  /* Messages */
   #msc .msc-log {
     flex: 1; overflow-y: auto; padding: 12px;
     display: flex; flex-direction: column; gap: 8px;
   }
   #msc .msc-msg {
-    max-width: 85%; padding: 9px 12px; border-radius: 12px;
+    max-width: 85%; padding: 9px 12px; border-radius: 14px;
     font-size: 14px; line-height: 1.45; white-space: pre-wrap;
   }
   #msc .msc-bot {
-    background: #fff; color: var(--msc-ink);
-    border: 1px solid var(--msc-line); align-self: flex-start;
+    background: #fff; color: var(--teto-ink);
+    border: 1px solid var(--teto-line); border-left: 4px solid var(--teto-red);
+    border-radius: 4px 14px 14px 14px; align-self: flex-start;
   }
   #msc .msc-user {
-    background: var(--msc-accent); color: #fff; align-self: flex-end;
+    background: var(--teto-red); color: #fff;
+    border-radius: 14px 14px 4px 14px; align-self: flex-end;
   }
 
+  /* Input row */
   #msc .msc-form {
-    display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--msc-line);
+    display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--teto-line);
+    background: #fff;
   }
   #msc .msc-form input {
-    flex: 1; padding: 9px 10px; border: 1px solid var(--msc-line); border-radius: 8px;
+    flex: 1; padding: 9px 12px; border: 1px solid var(--teto-line); border-radius: 999px;
     font: 14px "IBM Plex Sans", sans-serif;
     background: #fff !important;
-    color: #1f2a28 !important;
-    caret-color: #1f2a28;
+    color: #2a2326 !important;
+    caret-color: var(--teto-red);
   }
-  #msc .msc-form input::placeholder {
-    color: #6b7573 !important;
-    opacity: 1;
-  }
+  #msc .msc-form input::placeholder { color: #7a7073 !important; opacity: 1; }
   #msc .msc-form button {
-    background: var(--msc-accent); color: #fff; border: 0; border-radius: 8px;
-    padding: 0 14px; cursor: pointer; font: 500 14px "IBM Plex Sans", sans-serif;
+    background: var(--teto-red); color: #fff; border: 0; border-radius: 999px;
+    padding: 0 16px; cursor: pointer; font: 600 14px "IBM Plex Sans", sans-serif;
   }
+  #msc .msc-form button:hover { background: var(--teto-red-dark); }
   #msc button:focus-visible, #msc input:focus-visible {
-    outline: 2px solid var(--msc-accent); outline-offset: 2px;
+    outline: 2px solid var(--teto-red); outline-offset: 2px;
   }
 </style>
 
 <div class="msc" id="msc">
-  <button class="msc-toggle" id="mscToggle" aria-label="Open chat">Chat with Kasane Teto</button>
+  <button class="msc-toggle" id="mscToggle" aria-label="Open chat">🥖 Chat with Kasane Teto</button>
   <div class="msc-panel" role="dialog" aria-label="MySalon assistant">
     <div class="msc-head">
-      <div>Kasane Teto <small>MySalon virtual assistant</small></div>
+      <div class="msc-who">
+        <div class="msc-avatar" aria-hidden="true">🥖</div>
+        <div class="msc-name">Kasane Teto <small>MySalon virtual assistant</small></div>
+      </div>
       <button class="msc-close" id="mscClose" aria-label="Close chat">&times;</button>
     </div>
     <div class="msc-log" id="mscLog" aria-live="polite"></div>
