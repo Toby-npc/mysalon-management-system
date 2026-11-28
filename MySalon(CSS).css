@@ -1268,8 +1268,7 @@ footer {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .hero-text,
-    .hero-box {
+    .hero > * {
         min-width: 0;
     }
 }
