@@ -19,11 +19,16 @@
   /* Floating button */
   #msc .msc-toggle {
     background: var(--teto-red); color: #fff; border: 0; cursor: pointer;
-    padding: 12px 22px; border-radius: 999px; font: 600 15px "IBM Plex Sans", sans-serif;
+    padding: 8px 22px 8px 10px; border-radius: 999px; font: 600 15px "IBM Plex Sans", sans-serif;
+    display: inline-flex; align-items: center; gap: 10px;
     box-shadow: 0 6px 18px rgba(214, 47, 75, .45);
     transition: background .15s, transform .15s;
   }
   #msc .msc-toggle:hover { background: var(--teto-red-dark); transform: translateY(-2px); }
+  #msc .msc-toggle img {
+    width: 30px; height: 30px; border-radius: 50%; object-fit: cover;
+    border: 2px solid #fff; background: #fff;
+  }
 
   /* Chat panel */
   #msc .msc-panel {
@@ -44,9 +49,9 @@
   #msc .msc-who { display: flex; align-items: center; gap: 10px; }
   #msc .msc-avatar {
     width: 38px; height: 38px; border-radius: 50%; background: var(--teto-red);
-    display: flex; align-items: center; justify-content: center; font-size: 20px;
-    border: 2px solid #fff; flex-shrink: 0;
+    overflow: hidden; border: 2px solid #fff; flex-shrink: 0;
   }
+  #msc .msc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   #msc .msc-name { font: 600 17px "Fraunces", Georgia, serif; line-height: 1.1; }
   #msc .msc-name small {
     display: block; font: 400 12px "IBM Plex Sans", sans-serif; opacity: .8; margin-top: 2px;
@@ -99,11 +104,14 @@
 </style>
 
 <div class="msc" id="msc">
-  <button class="msc-toggle" id="mscToggle" aria-label="Open chat">🥖 Chat with Kasane Teto</button>
+  <button class="msc-toggle" id="mscToggle" aria-label="Open chat">
+    <img class="msc-img" alt="" src="kasane_teto.jpg">
+    <span>Chat with Kasane Teto</span>
+  </button>
   <div class="msc-panel" role="dialog" aria-label="MySalon assistant">
     <div class="msc-head">
       <div class="msc-who">
-        <div class="msc-avatar" aria-hidden="true">🥖</div>
+        <div class="msc-avatar" aria-hidden="true"><img class="msc-img" alt="" src="kasane_teto.jpg"></div>
         <div class="msc-name">Kasane Teto <small>MySalon virtual assistant</small></div>
       </div>
       <button class="msc-close" id="mscClose" aria-label="Close chat">&times;</button>
@@ -118,6 +126,11 @@
 
 <script>
 (function () {
+  // ---------- CHANGE THE PICTURE FILE NAME HERE ----------
+  // Path is relative to the page that includes this widget.
+  // Example: "kasane_teto.jpg" or "images/kasane_teto.jpg"
+  const TETO_IMAGE = "kasane_teto.jpg";
+
   // ---------- EDIT THESE ANSWERS TO MATCH YOUR SALON ----------
   const RULES = [
     { words: ["hour", "open", "close", "opening"],
@@ -144,15 +157,27 @@
   const FALLBACK = "Sorry, I'm not sure about that. Please email lynkarc440@gmail.com and our team will help you.";
   // ------------------------------------------------------------
 
+  // Set the picture on every <img class="msc-img">
+  document.querySelectorAll("#msc .msc-img").forEach(function (img) { img.src = TETO_IMAGE; });
+
+  // Picks the keyword that appears EARLIEST in the user's message
+  // (not the one listed first in RULES), and returns only that answer.
   function getReply(text) {
     const t = text.toLowerCase();
+    let best = null;
+    let bestPos = Infinity;
+
     for (const rule of RULES) {
       for (const w of rule.words) {
         const safe = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        if (new RegExp("\\b" + safe).test(t)) return rule.answer;
+        const m = new RegExp("\\b" + safe).exec(t);
+        if (m && m.index < bestPos) {
+          bestPos = m.index;
+          best = rule;
+        }
       }
     }
-    return FALLBACK;
+    return best ? best.answer : FALLBACK;
   }
 
   const box = document.getElementById("msc");
