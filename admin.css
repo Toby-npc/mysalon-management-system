@@ -1,0 +1,231 @@
+/* =========================================================
+   admin.css - shared styles for every MySalon admin page.
+   Load AFTER "MySalon(CSS).css". Reuses its colour variables
+   (--line-dark, --sage, --copper); fallbacks are given in case
+   a variable is missing.
+   ========================================================= */
+
+/* ---------- section tabs (always visible, current page highlighted) ---------- */
+.admin-tabs {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 0 8%;
+    background: rgba(24, 36, 32, 0.92);
+    border-bottom: 1px solid var(--line-dark, #3b524a);
+}
+.admin-tabs a {
+    flex: 0 0 auto;
+    padding: 14px 16px;
+    color: #b7c4bd;
+    text-decoration: none;
+    font-size: 14px;
+    border-bottom: 2px solid transparent;
+}
+.admin-tabs a:hover { color: #fff; }
+.admin-tabs a.active { color: #fff; border-bottom-color: var(--copper, #bf7a4a); }
+.admin-tabs a:focus-visible { outline: 2px solid var(--copper, #bf7a4a); outline-offset: -2px; }
+
+/* ---------- admin pages use less top padding than public sections ---------- */
+section.admin-main { padding: 40px 8% 70px; }
+@media (max-width: 768px) { section.admin-main { padding: 28px 5% 50px; } }
+
+/* logo link fills the round logo button */
+.mysalon-logo-trigger a { display: block; width: 100%; height: 100%; }
+
+/* ---------- page heading + main action button ---------- */
+.admin-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 28px;
+}
+.admin-head .section-title { margin: 0; }
+.admin-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- flash messages ---------- */
+.admin-flash {
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    border-radius: 4px;
+    border: 1px solid var(--sage, #7c9482);
+    background: rgba(124, 148, 130, 0.18);
+    color: #dbe4df;
+}
+.admin-flash-error {
+    border-color: #e8a3a3;
+    background: rgba(156, 68, 68, 0.25);
+    color: #f3c4c4;
+}
+
+/* ---------- filter bar ---------- */
+.admin-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+    margin: 0 0 22px;
+    padding: 18px 20px;
+    background: rgba(35, 58, 52, 0.88);
+    border: 1px solid var(--line-dark, #3b524a);
+    border-radius: 4px;
+}
+.admin-filter .form-group { margin: 0; min-width: 140px; }
+.admin-filter .admin-grow { flex: 1 1 260px; }
+.admin-count, .admin-block-title {
+    display: inline-block;
+    margin: 0 0 14px;
+    padding: 6px 14px;
+    background: rgba(35, 58, 52, 0.88);
+    border: 1px solid var(--line-dark, #33473f);
+    border-radius: 4px;
+    color: #dbe4df;
+    font-size: 14px;
+}
+
+/* ---------- stat tiles (dashboard, payments) ---------- */
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin: 0 0 32px;
+}
+.admin-stat {
+    display: block;
+    padding: 18px 20px;
+    background: rgba(35, 58, 52, 0.88);
+    border: 1px solid var(--line-dark, #3b524a);
+    border-radius: 4px;
+    color: #dbe4df;
+    text-decoration: none;
+}
+a.admin-stat:hover { border-color: var(--sage, #7c9482); }
+.admin-stat strong { display: block; font-size: 28px; line-height: 1.2; color: #fff; }
+.admin-stat span { font-size: 13px; color: #b7c4bd; }
+.admin-stat.is-alert { border-color: var(--copper, #bf7a4a); }
+.admin-stat.is-alert strong { color: #e3a77a; }
+.admin-block-title { margin-top: 36px; font-size: 18px; color: var(--cream, #f6f1e5); }
+
+/* ---------- data tables ---------- */
+.admin-table-wrap {
+    overflow-x: auto;
+    background: rgba(35, 58, 52, 0.88);
+    border: 1px solid var(--line-dark, #3b524a);
+    border-radius: 4px;
+    box-shadow: 0 12px 30px -15px rgba(28, 43, 39, 0.5);
+}
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; color: #dbe4df; }
+.admin-table th,
+.admin-table td {
+    padding: 13px 16px;
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--line-dark, #3b524a);
+}
+.admin-table th {
+    background: rgba(24, 36, 32, 0.92);
+    color: #b7c4bd;
+    font-size: 12px;
+    font-weight: 500;
+}
+.admin-table tbody tr:last-child td { border-bottom: none; }
+.admin-table tbody tr:hover { background: rgba(191, 122, 74, 0.12); }
+.admin-table td.wrap { white-space: normal; min-width: 220px; max-width: 360px; }
+.admin-table td.num, .admin-table th.num { text-align: right; }
+.admin-table td.actions { display: table-cell; text-align: right; }
+.admin-table .actions form { display: inline; }
+.admin-table .actions > * + * { margin-left: 8px; }
+.admin-table .button { padding: 7px 14px; font-size: 13px; }
+.admin-table small { display: block; color: #b7c4bd; font-size: 12px; }
+.admin-table .strike { text-decoration: line-through; opacity: 0.6; }
+.admin-empty { text-align: center !important; padding: 40px !important; color: #b7c4bd; }
+.admin-table .button,
+.admin-filter a.button,
+.admin-pager .button,
+.admin-modal-actions .button:not(.confirm-button) {
+    background: transparent;
+    border: 1px solid var(--sage, #7c9482);
+    color: #dbe4df;
+}
+.admin-table .button:hover,
+.admin-filter a.button:hover,
+.admin-pager .button:hover,
+.admin-modal-actions .button:not(.confirm-button):hover {
+    background: transparent;
+    border-color: var(--copper, #bf7a4a);
+    color: #e3a77a;
+}
+.admin-table .button.danger { border-color: #e8a3a3; color: #e8a3a3; }
+.admin-table .button.danger:hover { background: var(--danger, #9c4444); border-color: var(--danger, #9c4444); color: #fff; }
+.admin-table a { color: #e3a77a; }
+
+/* ---------- status pills ---------- */
+.badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    border: 1px solid var(--line-dark, #3b524a);
+    background: rgba(24, 36, 32, 0.9);
+    color: #dbe4df;
+}
+.badge-paid, .badge-completed, .badge-available, .badge-active, .badge-ok {
+    background: rgba(124, 148, 130, 0.35); border-color: var(--sage, #7c9482);
+}
+.badge-confirmed { background: rgba(124, 148, 130, 0.18); border-color: var(--sage, #7c9482); }
+.badge-pending { background: rgba(191, 122, 74, 0.25); border-color: var(--copper, #bf7a4a); color: #e3a77a; }
+.badge-low { background: rgba(191, 122, 74, 0.25); border-color: var(--copper, #bf7a4a); color: #e3a77a; }
+.badge-failed, .badge-cancelled, .badge-unavailable {
+    background: rgba(156, 68, 68, 0.3); border-color: #e8a3a3; color: #e8a3a3;
+}
+
+/* ---------- pager ---------- */
+.admin-pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 22px; color: #dbe4df; font-size: 14px; }
+.admin-pager span { padding: 6px 14px; background: rgba(35, 58, 52, 0.88); border-radius: 4px; }
+
+/* ---------- modal dialogs (add / edit / manage) ---------- */
+dialog.admin-modal {
+    margin: auto;
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    padding: 24px 28px 26px;
+    background: #233a34;
+    color: #dbe4df;
+    border: 1px solid var(--line-dark, #3b524a);
+    border-radius: 4px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}
+dialog.admin-modal::backdrop { background: rgba(10, 16, 14, 0.65); }
+.admin-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.admin-modal-head h3 { margin: 0; }
+.admin-modal-x { background: none; border: 0; color: #b7c4bd; font-size: 26px; line-height: 1; cursor: pointer; }
+.admin-modal-sub { margin: 0 0 18px; color: #b7c4bd; }
+.admin-modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.admin-hint { display: block; margin-top: 6px; color: #b7c4bd; font-size: 12px; }
+
+/* form fields (inside modals and filter bars) */
+.admin-modal .form-group { margin: 0 0 16px; }
+.admin-modal label, .admin-filter label { margin-bottom: 8px; }
+.admin-modal input, .admin-modal select, .admin-modal textarea,
+.admin-filter input, .admin-filter select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    background: rgba(24, 36, 32, 0.9);
+    color: #dbe4df;
+    border: 1px solid var(--line-dark, #3b524a);
+    border-radius: 3px;
+    font: inherit;
+}
+dialog.admin-modal textarea { resize: vertical; font-family: 'IBM Plex Sans', sans-serif; font-size: 16px; }
+.admin-modal input[type="date"], .admin-filter input[type="date"] { color-scheme: dark; }
+.admin-modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+@media (max-width: 600px) {
+    .admin-modal-row { grid-template-columns: 1fr; }
+    .admin-head { align-items: flex-start; }
+}
