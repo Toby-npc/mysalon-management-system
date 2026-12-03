@@ -1,1262 +1,365 @@
 <?php
-
-session_start();
-include "db.php";
+require "admin_layout.php";
 
 
-// ==========================================
-// ADMIN SAHAJA
-// ==========================================
+// ==========================================================
+// SAVE: change status and/or assigned staff
+// ==========================================================
 
-if (
-    !isset($_SESSION["user_id"]) ||
-    !isset($_SESSION["role"]) ||
-    $_SESSION["role"] !== "admin"
-) {
+function update_booking(int $id, string $newStatus, string $staffRaw): string
+{
+    $b = db_row("SELECT booking_date, booking_time, status, staff_id FROM bookings WHERE booking_id = ?", "i", [$id]);
+    if (!$b) {
+        return "Appointment not found.";
+    }
 
-    header("Location: login.php");
-    exit();
+    $current = $b["status"];
+    $allowed = BOOKING_NEXT[$current] ?? [];
+    if (!$allowed) {
+        return "This appointment is already " . $current . " and can no longer be changed.";
+    }
+    if ($newStatus !== $current && !in_array($newStatus, $allowed, true)) {
+        return "That status change is not allowed.";
+    }
 
-}
+    $currentStaff = $b["staff_id"] === null ? null : (int)$b["staff_id"];
 
-
-$message = "";
-
-
-// ==========================================
-// ASSIGN STAFF
-// ==========================================
-
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
-    $booking_id =
-        $_POST["booking_id"] ?? "";
-
-    $staff_id =
-        $_POST["staff_id"] ?? "";
-
-
-    if (
-        !is_numeric($booking_id) ||
-        !is_numeric($staff_id)
-    ) {
-
-        $message =
-            "Invalid booking or staff.";
-
+    if ($newStatus === "cancelled") {
+        $newStaff = $currentStaff;                       // keep the record as it was
+    } elseif ($staffRaw === "") {
+        $newStaff = null;
+    } elseif (ctype_digit($staffRaw)) {
+        $newStaff = (int)$staffRaw;
     } else {
-
-        $booking_id =
-            (int)$booking_id;
-
-        $staff_id =
-            (int)$staff_id;
-
-
-        // ======================================
-        // AMBIL BOOKING
-        // ======================================
-
-        $bookingCheck =
-            $conn->prepare(
-                "SELECT
-                    booking_date,
-                    booking_time,
-                    status
-
-                 FROM bookings
-
-                 WHERE booking_id = ?"
-            );
-
-
-        $bookingCheck->bind_param(
-            "i",
-            $booking_id
-        );
-
-
-        $bookingCheck->execute();
-
-
-        $bookingResult =
-            $bookingCheck->get_result();
-
-
-        if (
-            $bookingResult->num_rows !== 1
-        ) {
-
-            $message =
-                "Booking not found.";
-
-            $bookingCheck->close();
-
-        } else {
-
-            $bookingData =
-                $bookingResult->fetch_assoc();
-
-
-            $bookingCheck->close();
-
-
-            $booking_date =
-                $bookingData["booking_date"];
-
-            $booking_time =
-                $bookingData["booking_time"];
-
-
-            // ======================================
-            // CANCELLED / COMPLETED TAK BOLEH ASSIGN
-            // ======================================
-
-            if (
-                $bookingData["status"] === "cancelled" ||
-                $bookingData["status"] === "completed"
-            ) {
-
-                $message =
-                    "Staff cannot be assigned to this booking.";
-
-            } else {
-
-
-                // ==================================
-                // SEMAK STAFF AVAILABLE
-                // ==================================
-
-                $availabilityCheck =
-                    $conn->prepare(
-                        "SELECT
-                            staff_availability.availability_id
-
-                         FROM staff_availability
-
-                         INNER JOIN users
-                            ON staff_availability.staff_id =
-                               users.user_id
-
-                         WHERE staff_availability.staff_id = ?
-
-                         AND users.role = 'staff'
-
-                         AND staff_availability.available_date = ?
-
-                         AND staff_availability.status =
-                             'available'
-
-                         AND staff_availability.start_time <= ?
-
-                         AND staff_availability.end_time >= ?
-
-                         LIMIT 1"
-                    );
-
-
-                $availabilityCheck->bind_param(
-                    "isss",
-                    $staff_id,
-                    $booking_date,
-                    $booking_time,
-                    $booking_time
-                );
-
-
-                $availabilityCheck->execute();
-
-
-                $availabilityResult =
-                    $availabilityCheck->get_result();
-
-
-                // ==================================
-                // STAFF TAK AVAILABLE
-                // ==================================
-
-                if (
-                    $availabilityResult->num_rows === 0
-                ) {
-
-                    $message =
-                        "Selected staff is not available at this date and time.";
-
-                    $availabilityCheck->close();
-
-                } else {
-
-                    $availabilityCheck->close();
-
-
-                    // ==================================
-                    // SEMAK DOUBLE BOOKING
-                    // ==================================
-
-                    $conflictCheck =
-                        $conn->prepare(
-                            "SELECT booking_id
-
-                             FROM bookings
-
-                             WHERE staff_id = ?
-
-                             AND booking_date = ?
-
-                             AND booking_time = ?
-
-                             AND status != 'cancelled'
-
-                             AND booking_id != ?
-
-                             LIMIT 1"
-                        );
-
-
-                    $conflictCheck->bind_param(
-                        "issi",
-                        $staff_id,
-                        $booking_date,
-                        $booking_time,
-                        $booking_id
-                    );
-
-
-                    $conflictCheck->execute();
-
-
-                    $conflictResult =
-                        $conflictCheck->get_result();
-
-
-                    // ==================================
-                    // STAFF SUDAH ADA APPOINTMENT
-                    // ==================================
-
-                    if (
-                        $conflictResult->num_rows > 0
-                    ) {
-
-                        $message =
-                            "Selected staff already has another appointment at this time.";
-
-                        $conflictCheck->close();
-
-                    } else {
-
-                        $conflictCheck->close();
-
-
-                        // ==================================
-                        // ASSIGN STAFF
-                        // ==================================
-
-                        $update =
-                            $conn->prepare(
-                                "UPDATE bookings
-
-                                 SET staff_id = ?
-
-                                 WHERE booking_id = ?"
-                            );
-
-
-                        $update->bind_param(
-                            "ii",
-                            $staff_id,
-                            $booking_id
-                        );
-
-
-                        if ($update->execute()) {
-
-                            $update->close();
-
-
-                            header(
-                                "Location: admin.php?assigned=1"
-                            );
-
-                            exit();
-
-                        } else {
-
-                            $message =
-                                "Unable to assign staff.";
-
-                            $update->close();
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        }
-
+        return "Invalid staff selected.";
     }
 
+    // Only re-check availability when the staff member actually changes
+    if ($newStaff !== null && $newStaff !== $currentStaff) {
+        $available = db_row("
+            SELECT a.availability_id
+            FROM staff_availability a
+            JOIN users u ON u.user_id = a.staff_id
+            WHERE a.staff_id = ? AND u.role = 'staff'
+              AND a.available_date = ? AND a.status = 'available'
+              AND a.start_time <= ? AND a.end_time >= ?
+            LIMIT 1",
+            "isss", [$newStaff, $b["booking_date"], $b["booking_time"], $b["booking_time"]]
+        );
+        if (!$available) {
+            return "That staff member is not available at this date and time.";
+        }
+
+        $clash = db_row("
+            SELECT booking_id FROM bookings
+            WHERE staff_id = ? AND booking_date = ? AND booking_time = ?
+              AND status <> 'cancelled' AND booking_id <> ?
+            LIMIT 1",
+            "issi", [$newStaff, $b["booking_date"], $b["booking_time"], $id]
+        );
+        if ($clash) {
+            return "That staff member already has another appointment at this time.";
+        }
+    }
+
+    $ok = db_run("UPDATE bookings SET status = ?, staff_id = ? WHERE booking_id = ?", "sii", [$newStatus, $newStaff, $id]);
+    return $ok === false ? "Unable to save the changes." : "";
+}
+
+if (is_post() && post_str("action") === "update") {
+    $err = update_booking((int)post_str("booking_id"), post_str("status"), post_str("staff_id"));
+    if ($err === "") {
+        flash("success", "Appointment updated.");
+    } else {
+        flash("error", $err);
+    }
+    redirect_back();
 }
 
 
-// ==========================================
-// AMBIL SEMUA APPOINTMENT
-// ==========================================
+// ==========================================================
+// FILTERS
+// ==========================================================
 
-$sql = "
-    SELECT
-        bookings.booking_id,
-        bookings.staff_id,
-        bookings.booking_date,
-        bookings.booking_time,
-        bookings.status,
+$search     = get_str("search");
+$status     = in_array(get_str("status"), BOOKING_STATUSES, true) ? get_str("status") : "";
+$date       = valid_date(get_str("date")) ? get_str("date") : "";
+$unassigned = get_str("assigned") === "none";
 
-        customers.name AS customer_name,
-        customers.email AS customer_email,
+// Default: upcoming. A search or a finished status looks at ALL history.
+$view = get_str("view");
+if (!in_array($view, ["upcoming", "past", "all"], true)) {
+    $view = ($search !== "" || in_array($status, ["completed", "cancelled"], true)) ? "all" : "upcoming";
+}
 
-        services.service_name,
-        services.price,
+$where  = ["1 = 1"];
+$types  = "";
+$params = [];
 
-        staff.name AS staff_name
+if ($date !== "") {
+    $where[] = "b.booking_date = ?";
+    $types  .= "s";
+    $params[] = $date;
+} elseif ($view === "upcoming") {
+    $where[] = "b.booking_date >= CURDATE()";
+} elseif ($view === "past") {
+    $where[] = "b.booking_date < CURDATE()";
+}
+if ($status !== "") {
+    $where[] = "b.status = ?";
+    $types  .= "s";
+    $params[] = $status;
+}
+if ($unassigned) {
+    $where[] = "b.staff_id IS NULL AND b.status IN ('pending', 'confirmed')";
+}
+if ($search !== "") {
+    $where[] = "(CAST(b.booking_id AS CHAR) LIKE ? OR CAST(b.customer_id AS CHAR) LIKE ?
+                 OR c.name LIKE ? OR c.email LIKE ? OR s.service_name LIKE ? OR st.name LIKE ?
+                 OR b.status LIKE ?
+                 OR (SELECT p.payment_status FROM payments p WHERE p.booking_id = b.booking_id
+                     ORDER BY p.payment_id DESC LIMIT 1) LIKE ?)";
+    for ($i = 0; $i < 8; $i++) {
+        $types   .= "s";
+        $params[] = "%" . $search . "%";
+    }
+}
+$whereSql = implode(" AND ", $where);
 
-    FROM bookings
+$from = "FROM bookings b
+         JOIN users c ON c.user_id = b.customer_id
+         JOIN services s ON s.service_id = b.service_id
+         LEFT JOIN users st ON st.user_id = b.staff_id";
 
-    INNER JOIN users AS customers
-        ON bookings.customer_id =
-           customers.user_id
+$total = (int)(db_row("SELECT COUNT(*) AS n $from WHERE $whereSql", $types, $params)["n"] ?? 0);
+$pg    = paginate($total);
 
-    INNER JOIN services
-        ON bookings.service_id =
-           services.service_id
+$dir = ($date !== "" || $view === "upcoming") ? "ASC" : "DESC";
 
-    LEFT JOIN users AS staff
-        ON bookings.staff_id =
-           staff.user_id
+$rows = db_rows("
+    SELECT b.booking_id, b.customer_id, b.booking_date, b.booking_time, b.status, b.staff_id,
+           c.name AS customer_name, c.email AS customer_email,
+           s.service_name, s.price, s.discount_percent, s.promotion_status,
+           st.name AS staff_name,
+           (SELECT p.payment_status FROM payments p WHERE p.booking_id = b.booking_id
+             ORDER BY p.payment_id DESC LIMIT 1) AS payment_status,
+           (SELECT p.amount FROM payments p WHERE p.booking_id = b.booking_id AND p.payment_status = 'paid'
+             ORDER BY p.payment_id DESC LIMIT 1) AS paid_amount
+    $from
+    WHERE $whereSql
+    ORDER BY b.booking_date $dir, b.booking_time $dir, b.booking_id $dir
+    LIMIT ? OFFSET ?",
+    $types . "ii", array_merge($params, [$pg["per"], $pg["offset"]])
+);
 
-    ORDER BY
-        bookings.booking_date ASC,
-        bookings.booking_time ASC
-";
+
+// ==========================================================
+// WHO CAN TAKE EACH OPEN APPOINTMENT (2 queries for the whole page)
+// ==========================================================
+
+function staff_options(array $rows): array
+{
+    $open  = array_filter($rows, fn($r) => in_array($r["status"], ["pending", "confirmed"], true));
+    $dates = array_values(array_unique(array_column($open, "booking_date")));
+    if (!$dates) {
+        return [];
+    }
+    $in = implode(",", array_fill(0, count($dates), "?"));
+    $t  = str_repeat("s", count($dates));
+
+    $slots = db_rows("
+        SELECT u.user_id, u.name, a.available_date, a.start_time, a.end_time
+        FROM staff_availability a
+        JOIN users u ON u.user_id = a.staff_id
+        WHERE u.role = 'staff' AND a.status = 'available' AND a.available_date IN ($in)",
+        $t, $dates
+    );
+    $taken = db_rows("
+        SELECT booking_id, staff_id, booking_date, booking_time
+        FROM bookings
+        WHERE staff_id IS NOT NULL AND status <> 'cancelled' AND booking_date IN ($in)",
+        $t, $dates
+    );
+    $busy = [];
+    foreach ($taken as $x) {
+        $busy[$x["staff_id"] . "|" . $x["booking_date"] . "|" . $x["booking_time"]][] = (int)$x["booking_id"];
+    }
+
+    $out = [];
+    foreach ($open as $r) {
+        $names = [];
+        foreach ($slots as $sl) {
+            if ($sl["available_date"] !== $r["booking_date"]) { continue; }
+            if ($sl["start_time"] > $r["booking_time"] || $sl["end_time"] < $r["booking_time"]) { continue; }
+            $key    = $sl["user_id"] . "|" . $r["booking_date"] . "|" . $r["booking_time"];
+            $others = array_diff($busy[$key] ?? [], [(int)$r["booking_id"]]);
+            if ($others) { continue; }
+            $names[$sl["user_id"]] = $sl["name"];
+        }
+        // never lose the currently assigned person from the list
+        if ($r["staff_id"] !== null && !isset($names[$r["staff_id"]])) {
+            $names[$r["staff_id"]] = $r["staff_name"] . " (not marked available)";
+        }
+        asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+
+        $opts = [["", "Not assigned"]];
+        foreach ($names as $id => $name) {
+            $opts[] = [(string)$id, $name];
+        }
+        $out[$r["booking_id"]] = $opts;
+    }
+    return $out;
+}
+
+$staffOptions = staff_options($rows);
 
 
-$bookings =
-    $conn->query($sql);
+// ==========================================================
+// PAGE
+// ==========================================================
 
+admin_header("Appointments", "Review bookings, assign staff and update their status", "appointments");
 ?>
 
-<!DOCTYPE html>
-
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        Admin Dashboard - MySalon
-    </title>
-
-    <link
-        rel="stylesheet"
-        href="MySalon(CSS).css"
-    >
-
-</head>
-
-
-<body>
-
-
-<!-- ==========================================
-     NAVBAR
-=========================================== -->
-
-<nav>
-
-
-    <!-- LEFT BRAND -->
-
-    <div class="mysalon-brand">
-
-
-        <!-- CLICKABLE LOGO -->
-
-        <div
-            class="mysalon-logo-trigger"
-            id="mysalonLogoTrigger"
-            role="button"
-            tabindex="0"
-            aria-label="Open menu"
-            aria-expanded="false"
-        >
-
-            <img
-                src="asset/Salon3.png"
-                alt="MySalon Logo"
-            >
-
-        </div>
-
-
-        <!-- BRAND NAME -->
-
-        <div class="logo">
-            MySalon Admin
-        </div>
-
-
-        <!-- ADMIN DROPDOWN -->
-
-        <div
-            class="mysalon-dropdown"
-            id="mysalonDropdown"
-        >
-
-            <a href="admin.php">
-                Appointments
-            </a>
-
-            <a href="admin_staff.php">
-                Staff
-            </a>
-
-            <a href="admin_services.php">
-                Services
-            </a>
-
-            <a href="admin_inventory.php">
-                Inventory
-            </a>
-
-            <a href="admin_payments.php">
-                Payments
-            </a>
-
-            <a href="admin_customers.php">
-                Customers
-            </a>
-
-            <a href="admin_schedule.php">
-                Schedule
-            </a>
-
-            <a href="admin_records.php">
-                Records
-            </a>
-
-
-            <div class="mysalon-dropdown-divider"></div>
-
-
-            <div class="mysalon-dropdown-user">
-
-                Hi,
-
-                <?php
-
-                echo htmlspecialchars(
-                    $_SESSION["name"]
-                );
-
-                ?>
-
-            </div>
-
-
-            <a
-                href="logout.php"
-                class="mysalon-dropdown-logout"
-            >
-                Logout
-            </a>
-
-
-        </div>
-
-
+<form method="get" class="admin-filter">
+    <div class="form-group admin-grow">
+        <label for="search">Search</label>
+        <input type="search" id="search" name="search" value="<?= e($search) ?>"
+               placeholder="Name, email, service, staff, booking # or customer #">
     </div>
-
-
-
-    <!-- RIGHT NAVIGATION -->
-
-    <ul>
-
-        <li>
-
-            <span>
-
-                Hi,
-
-                <?php
-
-                echo htmlspecialchars(
-                    $_SESSION["name"]
-                );
-
-                ?>
-
-            </span>
-
-        </li>
-
-
-        <li>
-
-            <a href="logout.php">
-                Logout
-            </a>
-
-        </li>
-
-    </ul>
-
-
-</nav>
-
-
-
-<!-- ==========================================
-     APPOINTMENTS
-=========================================== -->
-
-<section>
-
-
-    <div class="section-title">
-
-        <h2>
-            Manage Appointments
-        </h2>
-
-        <p>
-            Review appointments and assign available staff
-        </p>
-
+    <div class="form-group">
+        <label for="view">Show</label>
+        <select id="view" name="view">
+            <option value="upcoming" <?= $view === "upcoming" ? "selected" : "" ?>>Upcoming</option>
+            <option value="past"     <?= $view === "past"     ? "selected" : "" ?>>Past</option>
+            <option value="all"      <?= $view === "all"      ? "selected" : "" ?>>All dates</option>
+        </select>
     </div>
+    <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="">Any status</option>
+            <?php foreach (BOOKING_STATUSES as $s): ?>
+                <option value="<?= e($s) ?>" <?= $status === $s ? "selected" : "" ?>><?= e(ucfirst($s)) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" value="<?= e($date) ?>">
+    </div>
+    <div class="form-group">
+        <label for="assigned">Staff</label>
+        <select id="assigned" name="assigned">
+            <option value="">Any</option>
+            <option value="none" <?= $unassigned ? "selected" : "" ?>>Needs staff</option>
+        </select>
+    </div>
+    <button type="submit" class="button">Apply</button>
+    <a href="admin.php" class="button">Reset</a>
+</form>
 
+<p class="admin-count"><?= $total ?> appointment(s) found</p>
 
-
-    <!-- ======================================
-         SUCCESS MESSAGE
-    ======================================= -->
-
-    <?php if (
-        isset($_GET["assigned"])
-    ): ?>
-
-        <p style="
-            text-align:center;
-            margin-bottom:25px;
-        ">
-
-            Staff assigned successfully!
-
-        </p>
-
-    <?php endif; ?>
-
-
-
-    <!-- ======================================
-         ERROR MESSAGE
-    ======================================= -->
-
-    <?php if (
-        !empty($message)
-    ): ?>
-
-        <p style="
-            text-align:center;
-            margin-bottom:25px;
-            color:#9c4444;
-        ">
-
-            <?php
-
-            echo htmlspecialchars(
-                $message
-            );
-
+<div class="admin-table-wrap">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>#</th><th>Customer</th><th>Service</th><th>Date &amp; time</th><th>Staff</th>
+                <th class="num">Price</th><th>Booking</th><th>Payment</th><th></th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php if ($rows): ?>
+            <?php foreach ($rows as $r):
+                $promoOn = $r["promotion_status"] === "active" && (float)$r["discount_percent"] > 0;
+                $due     = final_price($r["price"], $r["discount_percent"], $r["promotion_status"]);
+                $isPaid  = $r["payment_status"] === "paid" && $r["paid_amount"] !== null;
+                $nextSteps = BOOKING_NEXT[$r["status"]] ?? [];
+                $final   = !$nextSteps;
             ?>
-
-        </p>
-
-    <?php endif; ?>
-
-
-
-    <!-- ======================================
-         APPOINTMENT CARDS
-    ======================================= -->
-
-    <div class="booking-details">
-
-
-        <?php if (
-            $bookings->num_rows > 0
-        ): ?>
-
-
-            <?php while (
-                $booking =
-                $bookings->fetch_assoc()
-            ): ?>
-
-
-                <div class="booking-card">
-
-
-                    <!-- SERVICE -->
-
-                    <h3>
-
-                        <?php
-
-                        echo htmlspecialchars(
-                            $booking["service_name"]
-                        );
-
-                        ?>
-
-                    </h3>
-
-
-
-                    <!-- CUSTOMER -->
-
-                    <p>
-
-                        <strong>
-                            Customer:
-                        </strong>
-
-                        <?php
-
-                        echo htmlspecialchars(
-                            $booking["customer_name"]
-                        );
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- EMAIL -->
-
-                    <p>
-
-                        <strong>
-                            Email:
-                        </strong>
-
-                        <?php
-
-                        echo htmlspecialchars(
-                            $booking["customer_email"]
-                        );
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- DATE -->
-
-                    <p>
-
-                        <strong>
-                            Date:
-                        </strong>
-
-                        <?php
-
-                        echo htmlspecialchars(
-                            $booking["booking_date"]
-                        );
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- TIME -->
-
-                    <p>
-
-                        <strong>
-                            Time:
-                        </strong>
-
-                        <?php
-
-                        echo date(
-                            "h:i A",
-                            strtotime(
-                                $booking[
-                                    "booking_time"
-                                ]
-                            )
-                        );
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- PRICE -->
-
-                    <p>
-
-                        <strong>
-                            Price:
-                        </strong>
-
-                        $<?php
-
-                        echo number_format(
-                            $booking["price"],
-                            2
-                        );
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- STATUS -->
-
-                    <p>
-
-                        <strong>
-                            Status:
-                        </strong>
-
-                        <?php
-
-                        echo ucfirst(
-                            htmlspecialchars(
-                                $booking[
-                                    "status"
-                                ]
-                            )
-                        );
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- ASSIGNED STAFF -->
-
-                    <p>
-
-                        <strong>
-                            Assigned Staff:
-                        </strong>
-
-                        <?php
-
-                        if (
-                            !empty(
-                                $booking[
-                                    "staff_name"
-                                ]
-                            )
-                        ) {
-
-                            echo htmlspecialchars(
-                                $booking[
-                                    "staff_name"
-                                ]
-                            );
-
-                        } else {
-
-                            echo "Not assigned";
-
-                        }
-
-                        ?>
-
-                    </p>
-
-
-
-                    <!-- ==================================
-                         AVAILABLE STAFF
-                    =================================== -->
-
-                    <?php
-
-
-                    $availableStaff = [];
-
-
-                    // Jangan cari staff untuk
-                    // cancelled / completed booking
-
-                    if (
-                        $booking["status"] !== "cancelled" &&
-                        $booking["status"] !== "completed"
-                    ) {
-
-
-                        $availableStmt =
-                            $conn->prepare(
-                                "SELECT DISTINCT
-                                    users.user_id,
-                                    users.name
-
-                                 FROM users
-
-                                 INNER JOIN staff_availability
-                                    ON users.user_id =
-                                       staff_availability.staff_id
-
-                                 WHERE users.role = 'staff'
-
-                                 AND staff_availability.available_date = ?
-
-                                 AND staff_availability.status =
-                                     'available'
-
-                                 AND staff_availability.start_time <= ?
-
-                                 AND staff_availability.end_time >= ?
-
-                                 AND NOT EXISTS
-                                 (
-                                     SELECT 1
-
-                                     FROM bookings AS conflict
-
-                                     WHERE conflict.staff_id =
-                                           users.user_id
-
-                                     AND conflict.booking_date = ?
-
-                                     AND conflict.booking_time = ?
-
-                                     AND conflict.status != 'cancelled'
-
-                                     AND conflict.booking_id != ?
-                                 )
-
-                                 ORDER BY users.name ASC"
-                            );
-
-
-                        $availableStmt->bind_param(
-                            "sssssi",
-                            $booking[
-                                "booking_date"
-                            ],
-                            $booking[
-                                "booking_time"
-                            ],
-                            $booking[
-                                "booking_time"
-                            ],
-                            $booking[
-                                "booking_date"
-                            ],
-                            $booking[
-                                "booking_time"
-                            ],
-                            $booking[
-                                "booking_id"
-                            ]
-                        );
-
-
-                        $availableStmt->execute();
-
-
-                        $availableResult =
-                            $availableStmt->get_result();
-
-
-                        while (
-                            $staff =
-                            $availableResult->fetch_assoc()
-                        ) {
-
-                            $availableStaff[] =
-                                $staff;
-
-                        }
-
-
-                        $availableStmt->close();
-
-                    }
-
-
-                    ?>
-
-
-
-                    <!-- ==================================
-                         ASSIGN STAFF FORM
-                    =================================== -->
-
-                    <?php if (
-                        $booking["status"] !== "cancelled" &&
-                        $booking["status"] !== "completed"
-                    ): ?>
-
-
-                        <?php if (
-                            count($availableStaff) > 0
-                        ): ?>
-
-
-                            <form
-                                method="POST"
-                                action="admin.php"
-                            >
-
-
-                                <input
-                                    type="hidden"
-                                    name="booking_id"
-                                    value="<?php
-                                    echo $booking[
-                                        "booking_id"
-                                    ];
-                                    ?>"
-                                >
-
-
-                                <div class="form-group">
-
-
-                                    <label>
-                                        Assign Staff
-                                    </label>
-
-
-                                    <select
-                                        name="staff_id"
-                                        required
-                                    >
-
-
-                                        <option value="">
-                                            Select Available Staff
-                                        </option>
-
-
-                                        <?php foreach (
-                                            $availableStaff as $staff
-                                        ): ?>
-
-
-                                            <option
-
-                                                value="<?php
-                                                echo $staff[
-                                                    "user_id"
-                                                ];
-                                                ?>"
-
-                                                <?php
-
-                                                if (
-                                                    $booking[
-                                                        "staff_id"
-                                                    ]
-                                                    ==
-                                                    $staff[
-                                                        "user_id"
-                                                    ]
-                                                ) {
-
-                                                    echo "selected";
-
-                                                }
-
-                                                ?>
-
-                                            >
-
-                                                <?php
-
-                                                echo htmlspecialchars(
-                                                    $staff[
-                                                        "name"
-                                                    ]
-                                                );
-
-                                                ?>
-
-                                            </option>
-
-
-                                        <?php endforeach; ?>
-
-
-                                    </select>
-
-
-                                </div>
-
-
-                                <button
-                                    type="submit"
-                                    class="button"
-                                >
-
-                                    Assign Staff
-
-                                </button>
-
-
-                            </form>
-
-
+                <tr>
+                    <td>#<?= (int)$r["booking_id"] ?></td>
+                    <td><?= e($r["customer_name"]) ?>
+                        <small>#<?= (int)$r["customer_id"] ?> &middot; <?= e($r["customer_email"]) ?></small></td>
+                    <td><?= e($r["service_name"]) ?></td>
+                    <td><?= e(fmt_date($r["booking_date"])) ?>
+                        <small><?= e(fmt_time($r["booking_time"])) ?></small></td>
+                    <td><?= $r["staff_name"] ? e($r["staff_name"]) : "<em>Not assigned</em>" ?></td>
+                    <td class="num">
+                        <?php if ($isPaid): ?>
+                            <?= e(money($r["paid_amount"])) ?><small>paid</small>
                         <?php else: ?>
-
-
-                            <p style="
-                                margin-top:15px;
-                                color:#9c4444;
-                            ">
-
-                                No staff available for this appointment.
-
-                            </p>
-
-
+                            <?php if ($promoOn): ?><span class="strike"><?= e(money($r["price"])) ?></span><?php endif; ?>
+                            <?= e(money($due)) ?><small>due</small>
                         <?php endif; ?>
-
-
-                    <?php else: ?>
-
-
-                        <p style="
-                            margin-top:15px;
-                        ">
-
-                            Staff assignment unavailable for
-
-                            <?php
-
-                            echo htmlspecialchars(
-                                $booking[
-                                    "status"
-                                ]
-                            );
-
-                            ?>
-
-                            appointments.
-
-                        </p>
-
-
-                    <?php endif; ?>
-
-
-                </div>
-
-
-            <?php endwhile; ?>
-
-
+                    </td>
+                    <td><?= badge($r["status"]) ?></td>
+                    <td><?= badge($r["payment_status"] ?: "not paid") ?></td>
+                    <td class="actions">
+                        <?php if ($final): ?>
+                            <small>Closed</small>
+                        <?php else:
+                            $statusOpts = [[$r["status"], ucfirst($r["status"])]];
+                            foreach ($nextSteps as $next) {
+                                $statusOpts[] = [$next, ucfirst($next)];
+                            }
+                            $record = [
+                                "booking_id" => (int)$r["booking_id"],
+                                "status"     => $r["status"],
+                                "staff_id"   => $r["staff_id"] === null ? "" : (string)$r["staff_id"],
+                                "service"    => $r["service_name"],
+                                "customer"   => $r["customer_name"],
+                                "when"       => fmt_date($r["booking_date"]) . " at " . fmt_time($r["booking_time"]),
+                                "_options"   => [
+                                    "status"   => $statusOpts,
+                                    "staff_id" => $staffOptions[$r["booking_id"]] ?? [["", "Not assigned"]],
+                                ],
+                            ];
+                        ?>
+                            <button type="button" class="button" data-modal="bookingModal"
+                                    data-title="Manage appointment" data-record="<?= rec_attr($record) ?>">Manage</button>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
         <?php else: ?>
-
-
-            <p style="
-                text-align:center;
-                width:100%;
-            ">
-
-                No appointments available.
-
-            </p>
-
-
+            <tr><td colspan="9" class="admin-empty">No appointments match these filters.</td></tr>
         <?php endif; ?>
-
-
-    </div>
-
-
-</section>
-
-
-
-<!-- ==========================================
-     FOOTER
-=========================================== -->
-
-<footer>
-
-    <p>
-        &copy; 2026 MySalon Management System.
-        All rights reserved.
-    </p>
-
-</footer>
-
-
-
-<!-- ==========================================
-     LOGO DROPDOWN JAVASCRIPT
-=========================================== -->
-
-<script>
-
-
-const logoTrigger =
-    document.getElementById(
-        "mysalonLogoTrigger"
-    );
-
-
-const dropdown =
-    document.getElementById(
-        "mysalonDropdown"
-    );
-
-
-
-function toggleDropdown() {
-
-    dropdown.classList.toggle(
-        "mysalon-dropdown-open"
-    );
-
-
-    const isOpen =
-        dropdown.classList.contains(
-            "mysalon-dropdown-open"
-        );
-
-
-    logoTrigger.setAttribute(
-        "aria-expanded",
-        isOpen ? "true" : "false"
-    );
-
-}
-
-
-
-function closeDropdown() {
-
-    dropdown.classList.remove(
-        "mysalon-dropdown-open"
-    );
-
-
-    logoTrigger.setAttribute(
-        "aria-expanded",
-        "false"
-    );
-
-}
-
-
-
-logoTrigger.addEventListener(
-    "click",
-    function(event) {
-
-        event.stopPropagation();
-
-        toggleDropdown();
-
-    }
-);
-
-
-
-logoTrigger.addEventListener(
-    "keydown",
-    function(event) {
-
-        if (
-            event.key === "Enter" ||
-            event.key === " "
-        ) {
-
-            event.preventDefault();
-
-            event.stopPropagation();
-
-            toggleDropdown();
-
-        }
-
-    }
-);
-
-
-
-dropdown.addEventListener(
-    "click",
-    function(event) {
-
-        event.stopPropagation();
-
-    }
-);
-
-
-
-document.addEventListener(
-    "click",
-    function() {
-
-        closeDropdown();
-
-    }
-);
-
-
-
-document.addEventListener(
-    "keydown",
-    function(event) {
-
-        if (
-            event.key === "Escape"
-        ) {
-
-            closeDropdown();
-
-        }
-
-    }
-);
-
-
-</script>
-
-
-</body>
-
-</html>
-
-
-<?php
-
-$conn->close();
-
-?>
+        </tbody>
+    </table>
+</div>
+
+<?php pagination_render($pg); ?>
+
+<dialog class="admin-modal" id="bookingModal">
+    <form method="post" data-confirm="Cancel this appointment? This cannot be undone."
+          data-confirm-field="status" data-confirm-value="cancelled">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="booking_id">
+        <div class="admin-modal-head">
+            <h3 data-modal-title>Manage appointment</h3>
+            <button type="button" class="admin-modal-x" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <p class="admin-modal-sub">
+            <strong data-show="service"></strong> for <span data-show="customer"></span><br>
+            <span data-show="when"></span>
+        </p>
+        <div class="form-group">
+            <label for="bm_status">Status</label>
+            <select id="bm_status" name="status"></select>
+        </div>
+        <div class="form-group">
+            <label for="bm_staff">Assigned staff</label>
+            <select id="bm_staff" name="staff_id"></select>
+            <span class="admin-hint">Only staff who are available and free at this time are listed.</span>
+        </div>
+        <div class="admin-modal-actions">
+            <button type="submit" class="button confirm-button">Save changes</button>
+            <button type="button" class="button" data-modal-close>Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<?php admin_footer(); ?>
